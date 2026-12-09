@@ -1,0 +1,9 @@
+[project]
+name = "web-research-mcp"
+version = "1.0.0"
+description = "Token-efficient web search/extraction (Tavily key pool) and OpenAlex scholarly research MCP server."
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.1",
+    "mcp>=2.3.0",
+]

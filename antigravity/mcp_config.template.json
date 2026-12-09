@@ -1,0 +1,55 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "{{NODE}}",
+      "args": [
+        "{{CONTEXT7}}"
+      ]
+    },
+    "chrome-devtools": {
+      "command": "{{NODE}}",
+      "args": [
+        "{{CHROME}}",
+        "--screenshotMaxWidth=1440",
+        "--backgroundNewPages",
+        "--redactNetworkHeaders",
+        "--no-usage-statistics"
+      ]
+    },
+    "markitdown": {
+      "command": "{{MARKITDOWN}}",
+      "args": []
+    },
+    "web-research": {
+      "command": "{{WEB_PYTHON}}",
+      "args": [
+        "-IB",
+        "{{WEB_SERVER}}"
+      ],
+      "env": {
+        "WEB_RESEARCH_CONFIG": "{{KEYS}}",
+        "WEB_RESEARCH_STATE_DIR": "{{WEB_STATE}}"
+      }
+    },
+    "serena": {
+      "command": "{{SERENA}}",
+      "args": [
+        "start-mcp-server",
+        "--agent-interface=tools",
+        "--enable-web-dashboard=false",
+        "--open-web-dashboard=false",
+        "--context=antigravity"
+      ]
+    },
+    "fastctx": {
+      "command": "{{NODE}}",
+      "args": [
+        "{{FASTCTX}}",
+        "serve"
+      ]
+    },
+    "deepwiki": {
+      "serverUrl": "https://mcp.deepwiki.com/mcp"
+    }
+  }
+}

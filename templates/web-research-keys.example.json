@@ -1,0 +1,6 @@
+{
+  "_note": "Replace one value to use its provider. Use up to four keys per provider for balancing; leave unused arrays empty.",
+  "exa_keys": [],
+  "tavily_keys": [],
+  "openalex_api_key": ""
+}

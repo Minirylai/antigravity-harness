@@ -1,0 +1,32 @@
+{
+  "entries": [
+    {
+      "path": "~/.agents/skills",
+      "include_only": [
+        "academic-office",
+        "citation-verification",
+        "code-review",
+        "diagnosing-bugs",
+        "en-zh-translation-polish",
+        "experiment-design",
+        "frontend-benchmark",
+        "humanizer-zh-next",
+        "impeccable",
+        "modern-python",
+        "pandoc-docx-template",
+        "paper-reading-tutor",
+        "playwright-best-practices",
+        "project-handoff",
+        "python-testing-patterns",
+        "research-writing",
+        "scientific-computing",
+        "sciwrite",
+        "tdd",
+        "vercel-react-best-practices",
+        "verify-claims",
+        "vitest",
+        "web-design-guidelines"
+      ]
+    }
+  ]
+}

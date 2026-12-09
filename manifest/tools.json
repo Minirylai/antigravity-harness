@@ -1,0 +1,132 @@
+{
+  "schema_version": 2,
+  "prerequisites": [
+    {
+      "name": "node"
+    },
+    {
+      "name": "uv"
+    },
+    {
+      "name": "python"
+    },
+    {
+      "name": "git",
+      "optional": true
+    }
+  ],
+  "github_binaries": [
+    {
+      "name": "rtk",
+      "version": "v1.3.0",
+      "repo": "rtk-ai/rtk",
+      "binaries": [
+        "rtk"
+      ],
+      "assets": {
+        "linux/amd64": "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-x86_64-unknown-linux-musl.tar.gz",
+        "linux/arm64": "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-aarch64-unknown-linux-musl.tar.gz",
+        "darwin/amd64": "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-x86_64-apple-darwin.tar.gz",
+        "darwin/arm64": "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-aarch64-apple-darwin.tar.gz",
+        "windows/amd64": "https://github.com/rtk-ai/rtk/releases/download/v1.3.0/rtk-x86_64-pc-windows-msvc.zip"
+      },
+      "sha256": {
+        "linux/amd64": "cdef84131115926a1a9c42aa4ec24cdadfac430d757f90424d3c07876aa83163",
+        "linux/arm64": "82c3f2e3e60dc11f7e2c55656ca262fd52108ebe521f5cd3cae90c6a17691dc9",
+        "darwin/amd64": "c60a043078b119053d9ddad781778007f1483e78e567900a3218dc5a48b6ee2f",
+        "darwin/arm64": "f815ede4d19294150fb4d5cd6be337a2007ac621b8d3f669f5c9dce7996ef134",
+        "windows/amd64": "350863b6a2ad31f6a359b4ce63a644e3fe859be6fd070dd0ea971b2bd4c0b971"
+      }
+    },
+    {
+      "name": "ast-grep",
+      "version": "0.51.3",
+      "repo": "ast-grep/ast-grep",
+      "binaries": [
+        "ast-grep"
+      ],
+      "assets": {
+        "linux/amd64": "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-unknown-linux-gnu.zip",
+        "linux/arm64": "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-aarch64-unknown-linux-gnu.zip",
+        "darwin/amd64": "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-apple-darwin.zip",
+        "darwin/arm64": "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-aarch64-apple-darwin.zip",
+        "windows/amd64": "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-x86_64-pc-windows-msvc.zip"
+      },
+      "sha256": {
+        "linux/amd64": "22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47",
+        "linux/arm64": "5b44fd68e78744934b359b07badce347d4197ed50b341d50f1f99d056ecedb08",
+        "darwin/amd64": "af04ed50179e51316a0139b8bb39502a3841d6c8e9fd9a4bac40987a8c7c3acd",
+        "darwin/arm64": "7954eab1e2803d1485f263377be7f359db6d3915312b5d773cd575eb009330b1",
+        "windows/amd64": "1f27ff60ee033bdfe5d7ea781a869e410b2d882d6c84a6afea8280fc4bbf0716"
+      }
+    }
+  ],
+  "npm_global": [
+    {
+      "package": "fastctx",
+      "source_version": "0.2.6",
+      "binary": "fastctx",
+      "install_dir": "~/.local/share/agent-harness-starter/npm/fastctx",
+      "entrypoint": "node_modules/fastctx/launcher.js"
+    }
+  ],
+  "uv_tools": [
+    {
+      "package": "ruff",
+      "source_version": "0.17.6",
+      "binaries": [
+        "ruff"
+      ]
+    },
+    {
+      "package": "markitdown-mcp",
+      "source_version": "0.0.1a9",
+      "binaries": [
+        "markitdown-mcp"
+      ]
+    },
+    {
+      "package": "serena-agent",
+      "source_version": "2.1.0",
+      "binaries": [
+        "serena",
+        "serena-agent",
+        "serena-hooks"
+      ]
+    }
+  ],
+  "npm_prefix_mcps": [
+    {
+      "name": "context7",
+      "package": "@upstash/context7-mcp",
+      "source_version": "4.9.8",
+      "install_dir": "~/.local/share/agent-harness-starter/npm/context7",
+      "entrypoint": "node_modules/@upstash/context7-mcp/dist/index.js"
+    },
+    {
+      "name": "chrome-devtools",
+      "package": "chrome-devtools-mcp",
+      "source_version": "1.15.0",
+      "install_dir": "~/.local/share/agent-harness-starter/npm/chrome-devtools",
+      "entrypoint": "node_modules/chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js"
+    }
+  ],
+  "npx_on_demand_mcps": [
+    {
+      "name": "deepwiki",
+      "endpoint": "https://mcp.deepwiki.com/mcp"
+    }
+  ],
+  "custom_local_mcps": [
+    {
+      "name": "web-research-mcp",
+      "source_dir": "mcp/web-research-mcp",
+      "install_dir": "~/.local/share/agent-harness-starter/web-research-mcp",
+      "python_version": "3.12",
+      "dependencies": [
+        "httpx>=0.28.1",
+        "mcp>=2.3.0"
+      ]
+    }
+  ]
+}

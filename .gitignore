@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+keys.json
+keys.json.lock
+auth.json
+*.bak

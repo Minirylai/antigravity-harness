@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "antigravity": {
+    "enabled_plugins": [
+      {
+        "name": "chrome-devtools-plugin",
+        "version_on_source": "1.10.1",
+        "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+      },
+      {
+        "name": "gemini-api",
+        "version_on_source": "2.9.0"
+      },
+      {
+        "name": "google-antigravity-sdk",
+        "version_on_source": "0.0.9"
+      },
+      {
+        "name": "modern-web-guidance-plugin",
+        "displayName": "Modern Web Guidance",
+        "version_on_source": "1.0.3",
+        "repository": "https://github.com/GoogleChrome/modern-web-guidance",
+        "homepage": "https://developer.chrome.com/docs/modern-web-guidance"
+      }
+    ],
+    "recommended_user_plugins": [
+      {
+        "name": "agy-powertools",
+        "repository": "https://github.com/WhiteBr1ck/agy-powertools",
+        "tag": "v2.20.0",
+        "sha256": "32d16da848f872670bec09bca749e7bc121e1ecfc3e1ff8a674aea0738e18937",
+        "optional": true
+      }
+    ]
+  }
+}
