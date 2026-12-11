@@ -18,7 +18,7 @@
       {
         "name": "modern-web-guidance-plugin",
         "displayName": "Modern Web Guidance",
-        "version_on_source": "1.0.3",
+        "version_on_source": "1.0.4",
         "repository": "https://github.com/GoogleChrome/modern-web-guidance",
         "homepage": "https://developer.chrome.com/docs/modern-web-guidance"
       }

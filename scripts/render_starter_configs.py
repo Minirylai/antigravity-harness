@@ -80,14 +80,17 @@ def deploy(layout):
     names = json_object(ROOT / "antigravity/skills.json")["entries"][0]["include_only"]
     layout.checked(layout.shared).mkdir(parents=True, exist_ok=True)
     for name in names:
-        dest = layout.shared / name
-        if os.path.lexists(dest):
-            continue
-        with tempfile.TemporaryDirectory(dir=layout.shared, prefix=".starter-skill-") as temp:
-            stage = Path(temp) / name
-            shutil.copytree(ROOT / "skills" / name, stage)
-            if not os.path.lexists(dest):
-                stage.rename(dest)
+        dest = layout.checked(layout.shared / name)
+        if not dest.exists():
+            with tempfile.TemporaryDirectory(dir=layout.shared, prefix=".starter-skill-") as temp:
+                stage = Path(temp) / name
+                shutil.copytree(ROOT / "skills" / name, stage)
+                if not os.path.lexists(dest):
+                    stage.rename(dest)
+                    continue
+        for bundled, target in layout.skill_files(name):
+            if not target.is_file():
+                update_file(target, bundled.read_bytes(), create_only=True)
 
 
 def main():

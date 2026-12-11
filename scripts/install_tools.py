@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path, PureWindowsPath
 
 sys.dont_write_bytecode = True
-from starter_common import ConfigError, Layout, setup_failure
+from starter_common import ConfigError, Layout, json_data, json_object, setup_failure, update_file
 
 def member_name(path):
     # Treat both separators as separators even when reading a Windows zip on Linux.
@@ -35,16 +35,21 @@ def sha256_file(path: Path) -> str:
 
 
 def stage_release(url, names, stage, expected_sha256=None):
+    """Validate the pin before I/O. With no staging directory, check metadata only."""
+    if not (isinstance(expected_sha256, str) and len(expected_sha256) == 64
+            and all(c in "0123456789abcdefABCDEF" for c in expected_sha256)):
+        raise ValueError(f"Missing or invalid SHA-256 for {url}: expected 64 hex digits")
+    if stage is None:
+        return
     archive = stage / "download"
     request = urllib.request.Request(url, headers={"User-Agent": "agent-harness/2"})
     with urllib.request.urlopen(request, timeout=60) as src, archive.open("wb") as dst:
         shutil.copyfileobj(src, dst)
-    if expected_sha256:
-        actual = sha256_file(archive)
-        if actual != expected_sha256.lower():
-            raise ValueError(
-                f"SHA-256 mismatch for {url}: expected {expected_sha256.lower()}, got {actual}"
-            )
+    actual = sha256_file(archive)
+    if actual != expected_sha256.lower():
+        raise ValueError(
+            f"SHA-256 mismatch for {url}: expected {expected_sha256.lower()}, got {actual}"
+        )
 
     # Never extract a directory tree. Copy only regular files on the allowlist.
     def copy_member(name, stream):
@@ -89,18 +94,51 @@ def local_env(layout):
     return env
 
 
+def node_at_least(node, minimum):
+    if not node:
+        return False
+    try:
+        output = subprocess.check_output([node, "--version"], text=True, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return False
+    match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(-[\w.-]+)?(?:\+[\w.-]+)?", output.strip())
+    if not match:
+        return False
+    version = tuple(map(int, match.group(1, 2, 3)))
+    return version > minimum or (version == minimum and not match[4])
+
+
+def prerequisites(items, npm, uv):
+    for item in items:
+        name = item["name"]
+        if name == "node":
+            yield "node >= 22.13.0", node_at_least(shutil.which(name), (22, 13, 0)), False
+            yield "npm", npm, False
+        elif name == "python":
+            yield "python >= 3.12", sys.version_info >= (3, 12), False
+        else:
+            yield name, uv if name == "uv" else shutil.which(name), item.get("optional", False)
+
+
+def release_receipt(binaries, version, archive_sha256):
+    return {"version": version, "archive_sha256": archive_sha256,
+            "files": {p.name: sha256_file(p) for p in binaries}}
+
+
+def release_ready(receipt, binaries, version, archive_sha256):
+    try:
+        saved = json_object(receipt, {})
+    except ConfigError:
+        return False
+    return (bool(saved) and all(p.is_file() for p in binaries)
+            and saved == release_receipt(binaries, version, archive_sha256)
+            and all(p.stat().st_size > 0 and os.access(p, os.X_OK) for p in binaries))
+
+
 def process(layout, args):
     plan = layout.tools
-    node = shutil.which("node")
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     uv = shutil.which("uv")
-    if not args.dry_run and not args.check and not all((node, npm, uv)):
-        raise ConfigError("Install Node.js (with npm) and uv first; then rerun")
-    if node and not args.dry_run and not args.check:
-        version = subprocess.check_output([node, "--version"], text=True, timeout=10).strip().lstrip("v")
-        if tuple(map(int, version.split(".")[:2])) < (22, 13):
-            raise ConfigError("Use Node.js 22.13 or newer")
-
     env = local_env(layout)
     issues = []
 
@@ -114,20 +152,20 @@ def process(layout, args):
             except (OSError, subprocess.SubprocessError):
                 raise ConfigError(f"{label}: tool command failed; check the package manager, registry access and permissions") from None
 
-    def state(label, ready):
+    def state(label, ready, failure="MISSING"):
         if args.check:
-            print(f"{'OK' if ready else 'MISSING'}: {label}")
+            print(f"{'OK' if ready else failure}: {label}")
             if not ready:
                 issues.append(label)
         return ready or args.check
 
-    for item in plan["prerequisites"]:
-        name = item["name"]
-        if args.check:
-            if item.get("optional") and not shutil.which(name):
-                print(f"Optional: {name} not found")
-                continue
-            state(name, name == "python" or shutil.which(name))
+    if not args.dry_run:
+        for label, ready, optional in prerequisites(plan["prerequisites"], npm, uv):
+            if optional and not ready:
+                if args.check:
+                    print(f"Optional: {label} not found")
+            elif not state(label, ready, failure="FAIL"):
+                raise ConfigError(f"Prerequisite not met: {label}")
 
     for group in ("npm_global", "npm_prefix_mcps"):
         for item in plan[group]:
@@ -159,7 +197,6 @@ def process(layout, args):
     platform_key = f"{os_name}/{arch}"
     for item in plan["github_binaries"]:
         name, version = item["name"], item["version"]
-        binary = layout.checked(layout.executable(name))
         url = item["assets"].get(platform_key)
         if not url:
             print(f"Optional on this OS/architecture: {name} has no pinned asset for {platform_key}")
@@ -167,20 +204,26 @@ def process(layout, args):
         expected = item.get("sha256", {}).get(platform_key)
         if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
             raise ConfigError(f"Missing pinned release checksum: {name} ({platform_key})")
-        package = layout.checked(layout.data / "versions" / name)
-        ready = binary.is_file() and package.is_file() and package.read_text("utf-8").strip() == version
-        if state(f"{name}@{version}", ready):
+        binaries = [layout.checked(layout.executable(n)) for n in item["binaries"]]
+        receipt = layout.checked(layout.bin / f"{name}.receipt.json")
+        ready = release_ready(receipt, binaries, version, expected)
+        if state(f"{name}@{version}", ready, failure="FAIL"):
             continue
         print(f"{'DRY RUN' if args.dry_run else 'INSTALL'}: {name}@{version}", flush=True)
         if not args.dry_run:
             layout.bin.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=layout.bin, prefix=".tool-") as temp:
                 stage = Path(temp)
-                stage_release(url, [binary.name], stage, expected)
-                (stage / binary.name).chmod(0o755)
-                (stage / binary.name).replace(binary)
-            package.parent.mkdir(parents=True, exist_ok=True)
-            package.write_text(version + "\n", encoding="utf-8")
+                try:
+                    stage_release(url, [p.name for p in binaries], stage, expected)
+                except (ValueError, tarfile.TarError, zipfile.BadZipFile):
+                    raise ConfigError(f"{name}@{version}: release archive failed checksum or content verification") from None
+                staged = [stage / p.name for p in binaries]
+                record = release_receipt(staged, version, expected)
+                for source, dest in zip(staged, binaries, strict=True):
+                    source.chmod(0o755)
+                    source.replace(dest)
+                update_file(receipt, json_data(record))
 
     research = plan["custom_local_mcps"][0]
     venv = layout.checked(layout.research / ".venv")

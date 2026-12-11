@@ -139,13 +139,14 @@ def update_file(path, data, *, private=False, create_only=False):
     temp = stage_file(path, data, private=private)
     try:
         if create_only:
-            # Publish only into an absent slot; never replace a concurrent Key creation.
+            # Publish only into an absent slot; keep a concurrently created file.
             try:
                 os.link(temp, path)
             except FileExistsError:
                 if not path.is_file() or path.is_symlink():
                     raise ConfigError(f"Invalid destination: {path.name}") from None
-                protect(path)
+                if private:
+                    protect(path)
         else:
             temp.replace(path)
     finally:
@@ -202,6 +203,16 @@ class Layout:
 
     def executable(self, name):
         return self.bin / (name + (".exe" if os.name == "nt" else ""))
+
+    def skill_files(self, name):
+        source = ROOT / "skills" / name
+        for bundled in sorted(source.rglob("*")):
+            if bundled.is_file():
+                relative = bundled.relative_to(ROOT / "skills")
+                dest = self.checked(self.shared / relative)
+                if dest.is_dir():
+                    raise ConfigError(f"Directory in place of skill file: {relative.as_posix()}")
+                yield bundled, dest
 
     def template_values(self):
         npm = {item.get("name") or item["binary"]: self.npm_entry(item)

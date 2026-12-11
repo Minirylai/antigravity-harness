@@ -239,12 +239,16 @@ def info(path, location):
 def scan_file(path, location, meta):
     if meta.st_size > MAX_FILE:
         raise Finding(location, 1, "oversize-file")
-    content = check_text(location, path.read_bytes())
-    check_payload(location, content, path.name)
-    return content
+    try:
+        raw = path.read_bytes()
+        content = check_text(location, raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n"))
+        check_payload(location, content, path.name)
+    except (OSError, ValueError, RecursionError):
+        raise Finding(location, 1, "unable-to-audit") from None
+    return raw, content
 
 
-def scan_worktree(root, found, directory=None, *, allow_git=False):
+def worktree_files(root, directory=None, *, allow_git=False):
     for child in sorted((directory or root).iterdir()):
         location = child.relative_to(root).as_posix()
         if location == ".git" and allow_git:
@@ -252,9 +256,9 @@ def scan_worktree(root, found, directory=None, *, allow_git=False):
         check_name(location)
         meta = info(child, location)
         if stat.S_ISDIR(meta.st_mode):
-            scan_worktree(root, found, child, allow_git=allow_git)
+            yield from worktree_files(root, child, allow_git=allow_git)
         else:
-            found[location] = scan_file(child, location, meta)
+            yield location, *scan_file(child, location, meta)
 
 
 def scan_git(root):
@@ -273,8 +277,8 @@ def scan_git(root):
             if name in dirs or rel == ".git/index" or rel.startswith(".git/objects/"):
                 continue
             check_name(rel)
-            raw = scan_file(path, rel, meta)
-            if rel in {".git/config", ".git/config.worktree"} and re.search(r"(?im)^\s*\[\s*(?:include(?:If)?\b|extensions\b)", raw):
+            _, content = scan_file(path, rel, meta)
+            if rel in {".git/config", ".git/config.worktree"} and re.search(r"(?im)^\s*\[\s*(?:include(?:If)?\b|extensions\b)", content):
                 raise Finding(rel, 1, "unsupported-git-config-indirection")
 
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
@@ -362,7 +366,10 @@ def check_links(found):
         markdown = re.sub(r"(?ms)^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\1[^\n]*", lambda m: "\n" * m[0].count("\n"), body)
         markdown = re.sub(r"`[^`\n]*`", "", markdown)
         for m in LINK.finditer(markdown):
-            target = urlsplit(m[1] or m[2])
+            try:
+                target = urlsplit(m[1] or m[2])
+            except ValueError:
+                raise Finding(rel, markdown.count("\n", 0, m.start()) + 1, "invalid-link") from None
             if target.scheme or target.netloc or not target.path or target.path.startswith("/"):
                 continue
             resolved = str(PurePosixPath(rel).parent / unquote(target.path))
@@ -407,19 +414,26 @@ def check_structure(found, expected):
     check_links(found)
 
 
-def audit(root, expected, *, scan_git_history=False, trusted_auditor=None):
+def audit(root, expected, *, scan_git_history=False, matches_source=None):
     found = {}
+    changed = []
     location = "."
     try:
         if not stat.S_ISDIR(info(root, location).st_mode):
             raise Finding(location, 1, "expected-directory")
-        scan_worktree(root, found, allow_git=scan_git_history)
+        for rel, raw, content in worktree_files(root, allow_git=scan_git_history):
+            found[rel] = content
+            if matches_source is not None and not matches_source(rel, raw):
+                changed.append(rel)
         if scan_git_history:
             scan_git(root)
-        if trusted_auditor is not None and "scripts/audit_public_release.py" in found:
-            if found["scripts/audit_public_release.py"].replace("\r\n", "\n") != trusted_auditor:
-                raise Finding("scripts/audit_public_release.py", 1, "unrecognized-release-auditor")
+        if "scripts/audit_public_release.py" in changed:
+            raise Finding("scripts/audit_public_release.py", 1, "unrecognized-release-auditor")
+        for rel in changed:
+            print(f"FAIL {Finding(rel, 1, 'content-drift')}", file=sys.stderr)
         check_structure(found, expected)
+        if changed:
+            return 1
     except Finding as exc:
         print(f"FAIL {exc}", file=sys.stderr)
         return 1
@@ -427,7 +441,8 @@ def audit(root, expected, *, scan_git_history=False, trusted_auditor=None):
         print(f"FAIL {location}:1: unable-to-audit", file=sys.stderr)
         return 1
     mode = "local Git history and refs checked" if scan_git_history else "no Git metadata; forwarding directory"
-    print(f"PASS: {len(found)} files; exact inventory, disclosure and licenses checked; {mode}.")
+    source = "; file contents match source templates" if matches_source is not None else ""
+    print(f"PASS: {len(found)} files; exact inventory, disclosure and licenses checked{source}; {mode}.")
     return 0
 
 
@@ -498,6 +513,7 @@ EXPECTED = (
     'skills/citation-verification/scripts/format-checker.py',
     'skills/citation-verification/scripts/verify-citations.py',
     'skills/code-review/SKILL.md',
+    'skills/code-review/scripts/review_packet.py',
     'skills/diagnosing-bugs/SKILL.md',
     'skills/diagnosing-bugs/scripts/hitl-loop.template.sh',
     'skills/en-zh-translation-polish/LICENSE',

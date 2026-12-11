@@ -38,7 +38,7 @@ Antigravity 自带的大模型很强，但它有三个天然边界：知识有�
 3. **[Context7](https://context7.com/docs/overview)（第三方库实时官方文档）**
    - **作用**：先定位库 ID，再拉取指定版本的官方文档片段与代码示例，彻底解决大模型靠记忆写出过期 API 的问题。
    - **边界**：免 Key 模式有公共速率限制；高频使用可按第三节配置免费 API Key 提速。
-4. **[Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/mcp)（浏览器真实调试与视觉验收）**
+4. **[Chrome DevTools MCP 入门指南](https://developer.chrome.com/docs/devtools/agents/get-started)（浏览器真实调试与视觉验收）**：[官方仓库](https://github.com/ChromeDevTools/chrome-devtools-mcp)
    - **作用**：让 AI 控制独立测试浏览器打开本机或公开页面，检查实际渲染、控制台报错、网络请求、响应式布局和核心性能指标（LCP/CLS 等）。
    - **边界**：需要本机已安装 Chrome；不要连接到存有日常账号登录态的个人浏览器配置。
 5. **[MarkItDown](https://github.com/microsoft/markitdown)（本地办公文档转 Markdown）**

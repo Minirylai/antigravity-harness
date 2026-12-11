@@ -106,7 +106,7 @@
     {
       "name": "chrome-devtools",
       "package": "chrome-devtools-mcp",
-      "source_version": "1.15.0",
+      "source_version": "1.16.0",
       "install_dir": "~/.local/share/agent-harness-starter/npm/chrome-devtools",
       "entrypoint": "node_modules/chrome-devtools-mcp/out/Default/gen/src/bin/chrome-devtools-mcp.js"
     }
